@@ -136,28 +136,50 @@ export default function PhotoGallery() {
                 <View
                     className="flex-1 justify-center items-center"
                     style={{ backgroundColor: 'rgba(0,0,0,0.85)' }}>
-                    {/* close on tap outside */}
-                    <Pressable style={StyleSheet.absoluteFill} onPress={close} />
+                    {/* Tapping anywhere outside the arrows closes the viewer. */}
+                    <Pressable
+                        style={StyleSheet.absoluteFill}
+                        onPress={close}
+                        accessibilityLabel="Close photo"
+                    />
 
                     <View className="flex-row items-center">
-                        <Pressable onPress={prev} className="p-5">
-                            <Text className="text-white text-2xl font-bold">‹</Text>
+                        <Pressable
+                            onPress={prev}
+                            className="px-6 py-10"
+                            accessibilityLabel="Previous photo">
+                            <Text className="text-white text-6xl font-bold">‹</Text>
                         </Pressable>
 
                         {selectedIndex !== null && (
-                            <ExpoImage
-                                source={images[selectedIndex].source}
-                                style={{ borderRadius: 10, width: W * 0.8, height: H * 0.8 }}
-                                contentFit="contain"
-                                transition={200}
-                                priority="high"
-                            />
+                            <Pressable onPress={close} accessibilityLabel="Close photo">
+                                <ExpoImage
+                                    source={images[selectedIndex].source}
+                                    accessibilityLabel={images[selectedIndex].alt}
+                                    style={{ borderRadius: 10, width: W * 0.8, height: H * 0.8 }}
+                                    contentFit="contain"
+                                    transition={200}
+                                    priority="high"
+                                />
+                            </Pressable>
                         )}
 
-                        <Pressable onPress={next} className="p-5">
-                            <Text className="text-white text-2xl font-bold">›</Text>
+                        <Pressable
+                            onPress={next}
+                            className="px-6 py-10"
+                            accessibilityLabel="Next photo">
+                            <Text className="text-white text-6xl font-bold">›</Text>
                         </Pressable>
                     </View>
+
+                    {/* Big close button for the touchscreen */}
+                    <Pressable
+                        onPress={close}
+                        accessibilityLabel="Close photo"
+                        className="absolute top-6 right-6 rounded-full items-center justify-center"
+                        style={{ width: 72, height: 72, backgroundColor: 'rgba(255,255,255,0.2)' }}>
+                        <Text className="text-white text-4xl font-bold">✕</Text>
+                    </Pressable>
                 </View>
             </Modal>
         </View>

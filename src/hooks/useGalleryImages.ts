@@ -7,6 +7,36 @@ export interface GalleryImage {
 // cspell:ignore Bluco
 
 export const images: GalleryImage[] = [
+        // Water Walk, November 21, 2026 (#195)
+    {
+        source: require('@/assets/images/gallery/waterwalk-2026-1.jpg'),
+        alt: 'Students gather outside before the Water Walk, November 2026.',
+    },
+    {
+        source: require('@/assets/images/gallery/waterwalk-2026-2.jpg'),
+        alt: 'Students lift buckets onto their heads to start the Water Walk.',
+    },
+    {
+        source: require('@/assets/images/gallery/waterwalk-2026-3.jpg'),
+        alt: 'Water Walk participants carry buckets along a path past Choate pond.',
+    },
+    {
+        source: require('@/assets/images/gallery/waterwalk-2026-4.jpg'),
+        alt: 'Students carry buckets of water by Kessel.',
+    },
+    {
+        source: require('@/assets/images/gallery/waterwalk-2026-5.jpg'),
+        alt: 'Walkers balance buckets on their heads along the path next to the pond.',
+    },
+    {
+        source: require('@/assets/images/gallery/waterwalk-2026-6.jpg'),
+        alt: 'Water Walk participants carry buckets toward the residential buildings.',
+    },
+    {
+        source: require('@/assets/images/gallery/waterwalk-2026-7.jpg'),
+        alt: 'Near the end of the Walk, Nicola Francavilla cheers the participants on.',
+    },
+
     {
         source: require('@/assets/images/gallery/spring2026team.jpg'),
         alt: 'Spring2026team',
