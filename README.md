@@ -2,7 +2,7 @@
 
 <div align="center">
 <img src="./assets/images/crotters/Crotter.png" height="250px" style="padding:10px;">
- 
+
 <br>
 
 <a href="https://www.typescriptlang.org/">
