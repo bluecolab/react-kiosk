@@ -188,16 +188,16 @@ export default function Credits({ durationSeconds = 12, onNavigate }: CreditsPro
                                 { transform: [{ translateY }] },
                                 { width: '100%', alignItems: 'center' },
                             ]}>
-                            <Text className="text-4xl text-white font-bold mb-4">
+                            <Text className="text-6xl text-white font-bold mb-4">
                                 Kiosk Contributors
                             </Text>
                             {credits.map((section, i) => (
                                 <View key={i} className="mb-3 items-center">
-                                    <Text className="text-xl text-white font-bold mb-2">
+                                    <Text className="text-4xl text-white font-bold mb-2">
                                         {section.heading}
                                     </Text>
                                     {section.items.map((it, k) => (
-                                        <Text key={k} className="text-base text-white leading-6">
+                                        <Text key={k} className="text-2xl text-white leading-6">
                                             {it}
                                         </Text>
                                     ))}
