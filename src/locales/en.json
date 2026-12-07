@@ -153,5 +153,9 @@
         "2018Title": "Annual Water Quality Report for 2018",
         "2017Button": "2017 Water Report",
         "2017Title": "Annual Water Quality Report for 2017"
+    },
+    "qr": {
+        "title": "Take it with you",
+        "scan": "Scan to open on your phone"
     }
 }

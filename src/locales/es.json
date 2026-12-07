@@ -152,5 +152,9 @@
         "2018Title": "Informe Anual de Calidad del Agua 2018",
         "2017Button": "Informe de Agua 2017",
         "2017Title": "Informe Anual de Calidad del Agua 2017"
+    },
+    "qr": {
+        "title": "Llévatelo contigo",
+        "scan": "Escanea para abrirlo en tu teléfono"
     }
 }

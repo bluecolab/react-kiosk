@@ -1,6 +1,9 @@
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View, Text, Pressable } from 'react-native';
+import TakeItWithYou from '../TakeItWithYou';
+import qrLinks from '@/hooks/constants/qrLinks.json';
+import type { QrName } from '@/hooks/qrCodes';
 
 export default function PondWaterData() {
     const { t } = useTranslation();
@@ -8,16 +11,19 @@ export default function PondWaterData() {
     const weather_sensors = [
         {
             label: 'Odin',
-            URL: 'https://colabprod01.pace.edu/grafana/public-dashboards/a7650075b40145ff95085bf75bc4d0b5',
+            URL: qrLinks.weatherOdin,
+            qr: 'weatherOdin' as QrName,
         },
         {
             label: 'Njord Purple Air',
-            URL: 'https://colabprod01.pace.edu/grafana/public-dashboards/274f6fb0903b46cea4f9ed57163d5d24',
+            URL: qrLinks.weatherNjord,
+            qr: 'weatherNjord' as QrName,
         },
 
         {
             label: 'Skadi Purple Air',
-            URL: 'https://colabprod01.pace.edu/grafana/public-dashboards/61fbf92eb544422880ac1c493c9737f7',
+            URL: qrLinks.weatherSkadi,
+            qr: 'weatherSkadi' as QrName,
         },
     ];
     const [state, setState] = useState<any>(weather_sensors[0]); // default to Odin sensor
@@ -38,7 +44,7 @@ export default function PondWaterData() {
             </View>
 
             {/* Content container */}
-            <View className="bg-white dark:bg-gray-800 rounded-xl flex-row p-4 items-start shadow w-full">
+            <View className="bg-white dark:bg-gray-800 rounded-xl flex-row p-4 items-start shadow w-full gap-6">
                 {typeof state.URL === 'string' ? (
                     <iframe
                         src={state.URL}
@@ -52,6 +58,7 @@ export default function PondWaterData() {
                 ) : (
                     state.content
                 )}
+                {state.qr && <TakeItWithYou name={state.qr} />}
             </View>
         </View>
     );

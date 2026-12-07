@@ -1,11 +1,15 @@
 import React, { useState } from 'react';
 import { View, Text, Pressable } from 'react-native';
+import TakeItWithYou from '../TakeItWithYou';
+import qrLinks from '@/hooks/constants/qrLinks.json';
+import type { QrName } from '@/hooks/qrCodes';
 
 export default function PondWaterData() {
     const water_sensors = [
         {
             label: 'Alan',
-            URL: 'https://colabprod01.pace.edu/grafana/public-dashboards/13a115c19f834d558ff535de84915b0b',
+            URL: qrLinks.waterDataAlan,
+            qr: 'waterDataAlan' as QrName,
         },
 
         // {
@@ -46,7 +50,7 @@ export default function PondWaterData() {
             </View>
 
             {/* Content container */}
-            <View className="bg-white dark:bg-gray-800 rounded-xl flex-row p-4 items-start shadow w-full">
+            <View className="bg-white dark:bg-gray-800 rounded-xl flex-row p-4 items-start shadow w-full gap-6">
                 {typeof state.URL === 'string' ? (
                     <iframe
                         src={state.URL}
@@ -60,6 +64,7 @@ export default function PondWaterData() {
                 ) : (
                     state.content
                 )}
+                {state.qr && <TakeItWithYou name={state.qr} />}
             </View>
         </View>
     );

@@ -1,0 +1,10 @@
+{
+    "dataToMusic": "https://bluecolab.github.io/sonification-frontend/",
+    "jeopardy": "https://bluecolab.github.io/BlueCoLab-Jeopardy/",
+    "croninCruise": "https://bluecolab.github.io/Games/Dinosaur%20Game%20Build/",
+    "splashyFish": "https://bluecolab.github.io/Games/Flappy%20Game%20Build/",
+    "waterDataAlan": "https://colabprod01.pace.edu/grafana/public-dashboards/13a115c19f834d558ff535de84915b0b",
+    "weatherOdin": "https://colabprod01.pace.edu/grafana/public-dashboards/a7650075b40145ff95085bf75bc4d0b5",
+    "weatherNjord": "https://colabprod01.pace.edu/grafana/public-dashboards/274f6fb0903b46cea4f9ed57163d5d24",
+    "weatherSkadi": "https://colabprod01.pace.edu/grafana/public-dashboards/61fbf92eb544422880ac1c493c9737f7"
+}
