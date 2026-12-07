@@ -52,6 +52,22 @@ const infoItems: TeamItem[] = [
             },
         ],
     },
+    {
+        titleKey: 'rightToKnow.team2026',
+        descriptionKey: 'rightToKnow.descriptionR2K2026',
+        studentsKey: 'rightToKnow.studentsR2K2026',
+        img: require('@/assets/images/general/R2K2026.jpg'),
+        textKey: 'rightToKnow.textR2K2026',
+        photos: [
+            {
+                img: require('@/assets/images/gallery/jeopardy-2026-3.jpg'),
+                captionKey: 'rightToKnow.jeopardyCaption2026',
+            },
+            { img: require('@/assets/images/gallery/jeopardy-2026-1.jpg') },
+            { img: require('@/assets/images/gallery/jeopardy-2026-2.jpg') },
+            { img: require('@/assets/images/gallery/jeopardy-2026-4.jpg') },
+        ],
+    },
 ];
 
 const THUMB_WIDTH = 180;

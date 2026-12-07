@@ -14,6 +14,9 @@ type CreditsProps = {
     onNavigate?: () => void;
 };
 
+// Sections with more names than this are shown in three columns
+const MAX_SINGLE_COLUMN = 6;
+
 const credits = [
     { heading: 'Leadership', items: ['John Cronin', 'Leanne Keeley'] },
     { heading: 'Advisors', items: ['Sasha Cronin'] },
@@ -170,7 +173,7 @@ export default function Credits({ durationSeconds = 12, onNavigate }: CreditsPro
                 onLayout={onContainerLayout}>
                 {/* translucent overlay */}
                 <View
-                    className="absolute top-0 left-0 right-0 bottom-0 bg-black/45"
+                    className="absolute top-0 left-0 right-0 bottom-0 bg-black/85"
                     style={{
                         pointerEvents: 'none',
                     }}
@@ -181,29 +184,44 @@ export default function Credits({ durationSeconds = 12, onNavigate }: CreditsPro
                     style={{
                         pointerEvents: 'box-none',
                     }}>
-                    <View className="w-4/5 max-w-[900px] min-w-[320px] items-center overflow-hidden h-3/5">
+                    <View className="w-11/12 max-w-[1200px] min-w-[320px] items-center overflow-hidden h-full">
                         <Animated.View
                             onLayout={onContentLayout}
                             style={[
                                 { transform: [{ translateY }] },
                                 { width: '100%', alignItems: 'center' },
                             ]}>
-                            <Text className="text-6xl text-white font-bold mb-4">
+                            <Text className="text-title text-white font-bold mb-8">
                                 Kiosk Contributors
                             </Text>
-                            {credits.map((section, i) => (
-                                <View key={i} className="mb-3 items-center">
-                                    <Text className="text-4xl text-white font-bold mb-2">
-                                        {section.heading}
-                                    </Text>
-                                    {section.items.map((it, k) => (
-                                        <Text key={k} className="text-2xl text-white leading-6">
-                                            {it}
+                            {credits.map((section, i) => {
+                                const useColumns = section.items.length > MAX_SINGLE_COLUMN;
+                                return (
+                                    <View key={i} className="mb-10 w-full items-center">
+                                        <Text className="text-h2 text-white font-bold mb-3">
+                                            {section.heading}
                                         </Text>
-                                    ))}
-                                </View>
-                            ))}
-                            <Text className="mt-6 italic text-white text-center px-2">
+                                        <View
+                                            className={
+                                                useColumns
+                                                    ? 'w-full flex-row flex-wrap justify-center'
+                                                    : 'items-center'
+                                            }>
+                                            {section.items.map((it, k) => (
+                                                <Text
+                                                    key={k}
+                                                    className="text-h3 text-white leading-9 text-center"
+                                                    style={
+                                                        useColumns ? { width: '33%' } : undefined
+                                                    }>
+                                                    {it}
+                                                </Text>
+                                            ))}
+                                        </View>
+                                    </View>
+                                );
+                            })}
+                            <Text className="mt-6 italic text-body text-white text-center px-2">
                                 This is a non-exhaustive list — many other contributors, interns,
                                 and students have helped shape the kiosk over the years. Thank you
                                 to everyone who contributed.
