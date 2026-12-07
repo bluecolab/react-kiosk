@@ -6,8 +6,12 @@ import { useWidgets } from '@/hooks/useWidgets';
 import ScreenWrapperContent from './ScreenWrapperContent';
 import ExpandButton from './ExpandButton';
 import { useConfigs } from '@/hooks/useConfigs';
+import { ExpandedContext } from '@/hooks/useIsExpanded';
 import Dock from './dock/Dock';
 import SettingsToggle from '../SettingsToggle';
+
+// How far above the bottom of the content card the Expand button sits
+const EXPAND_BUTTON_OFFSET = 38;
 
 export default function ScreensWrapper() {
     const widgets = useWidgets();
@@ -67,6 +71,14 @@ export default function ScreensWrapper() {
         };
     });
 
+    // Keeps the Expand button on the bottom edge of the content card as it grows and shrinks
+    const expandButtonStyle = useAnimatedStyle(() => {
+        return {
+            top: viewAreaMarginTop.value + viewAreaHeight.value - EXPAND_BUTTON_OFFSET,
+            transform: [{ translateY: reachabilityOffset.value }],
+        };
+    });
+
     const reachabilityStyle = useAnimatedStyle(() => {
         return {
             transform: [{ translateY: reachabilityOffset.value }],
@@ -115,6 +127,50 @@ export default function ScreensWrapper() {
         viewAreaMarginTop,
     ]);
 
+    const toggleExpanded = () => {
+        if (isExpanded) {
+            dockLocation.value = withTiming(0, defaultAnimationConfig);
+            viewAreaHeight.value = withTiming(
+                window.innerHeight * SHRUNKEN.VIEW_AREA_HEIGHT,
+                defaultAnimationConfig
+            );
+            viewAreaColor.value = withTiming(shrunkenColor, defaultAnimationConfig);
+            viewAreaWidth.value = withTiming(
+                window.innerWidth * SHRUNKEN.VIEW_AREA_WIDTH,
+                defaultAnimationConfig
+            );
+            viewAreaBorderRadius.value = withTiming(
+                SHRUNKEN.VIEW_AREA_BORDER_RADIUS,
+                defaultAnimationConfig
+            );
+            viewAreaMarginTop.value = withTiming(
+                SHRUNKEN.VIEW_AREA_MARGIN_TOP,
+                defaultAnimationConfig
+            );
+            setIsExpanded(!isExpanded);
+        } else {
+            dockLocation.value = withTiming(-500, defaultAnimationConfig);
+            viewAreaHeight.value = withTiming(
+                window.innerHeight * EXPANDED.VIEW_AREA_HEIGHT,
+                defaultAnimationConfig
+            );
+            viewAreaColor.value = withTiming(expandedColor, defaultAnimationConfig);
+            viewAreaWidth.value = withTiming(
+                window.innerWidth * EXPANDED.VIEW_AREA_WIDTH,
+                defaultAnimationConfig
+            );
+            viewAreaBorderRadius.value = withTiming(
+                EXPANDED.VIEW_AREA_BORDER_RADIUS,
+                defaultAnimationConfig
+            );
+            viewAreaMarginTop.value = withTiming(
+                EXPANDED.VIEW_AREA_MARGIN_TOP,
+                defaultAnimationConfig
+            );
+            setIsExpanded(!isExpanded);
+        }
+    };
+
     const toggleReachability = () => {
         // Clear any existing auto-hide timer
         if (reachTimeoutRef.current) {
@@ -150,99 +206,70 @@ export default function ScreensWrapper() {
     }, []);
 
     return (
-        <View className="flex-1 relative">
-            <Animated.View
-                style={[
-                    {
-                        position: 'absolute',
-                        top: 0,
-                        left: 0,
-                        right: 0,
-                        bottom: 0,
-                        alignItems: 'center',
-                        width: '100%',
-                        zIndex: 10,
-                        pointerEvents: 'box-none',
-                    },
-                    reachabilityStyle,
-                ]}>
-                <ScreenWrapperContent
-                    title={widgets[index].title}
-                    screen={widgets[index].screen}
-                    contentAreaHeightStyle={contentAreaHeightStyle as any}
+        <ExpandedContext.Provider value={isExpanded}>
+            <View className="flex-1 relative">
+                <Animated.View
+                    style={[
+                        {
+                            position: 'absolute',
+                            top: 0,
+                            left: 0,
+                            right: 0,
+                            bottom: 0,
+                            alignItems: 'center',
+                            width: '100%',
+                            zIndex: 10,
+                            pointerEvents: 'box-none',
+                        },
+                        reachabilityStyle,
+                    ]}>
+                    <ScreenWrapperContent
+                        title={widgets[index].title}
+                        screen={widgets[index].screen}
+                        contentAreaHeightStyle={contentAreaHeightStyle as any}
+                    />
+                </Animated.View>
+
+                {/* Dock Component */}
+                <Dock
+                    dockLocationStyle={dockLocationStyle as any}
+                    width={window.innerWidth}
+                    height={window.innerHeight}
+                    setIndex={setIndex}
+                    widgets={widgets}
                 />
 
-                <ExpandButton
-                    isExpanded={isExpanded}
-                    onPress={() => {
-                        if (isExpanded) {
-                            dockLocation.value = withTiming(0, defaultAnimationConfig);
-                            viewAreaHeight.value = withTiming(
-                                window.innerHeight * SHRUNKEN.VIEW_AREA_HEIGHT,
-                                defaultAnimationConfig
-                            );
-                            viewAreaColor.value = withTiming(shrunkenColor, defaultAnimationConfig);
-                            viewAreaWidth.value = withTiming(
-                                window.innerWidth * SHRUNKEN.VIEW_AREA_WIDTH,
-                                defaultAnimationConfig
-                            );
-                            viewAreaBorderRadius.value = withTiming(
-                                SHRUNKEN.VIEW_AREA_BORDER_RADIUS,
-                                defaultAnimationConfig
-                            );
-                            viewAreaMarginTop.value = withTiming(
-                                SHRUNKEN.VIEW_AREA_MARGIN_TOP,
-                                defaultAnimationConfig
-                            );
-                            setIsExpanded(!isExpanded);
-                        } else {
-                            dockLocation.value = withTiming(-500, defaultAnimationConfig);
-                            viewAreaHeight.value = withTiming(
-                                window.innerHeight * EXPANDED.VIEW_AREA_HEIGHT,
-                                defaultAnimationConfig
-                            );
-                            viewAreaColor.value = withTiming(expandedColor, defaultAnimationConfig);
-                            viewAreaWidth.value = withTiming(
-                                window.innerWidth * EXPANDED.VIEW_AREA_WIDTH,
-                                defaultAnimationConfig
-                            );
-                            viewAreaBorderRadius.value = withTiming(
-                                EXPANDED.VIEW_AREA_BORDER_RADIUS,
-                                defaultAnimationConfig
-                            );
-                            viewAreaMarginTop.value = withTiming(
-                                EXPANDED.VIEW_AREA_MARGIN_TOP,
-                                defaultAnimationConfig
-                            );
-                            setIsExpanded(!isExpanded);
-                        }
-                    }}
-                />
-            </Animated.View>
+                {/* Expand / Shrink button. Drawn after the dock so the dock can't cover it. */}
+                <Animated.View
+                    style={[
+                        {
+                            position: 'absolute',
+                            left: 0,
+                            right: 0,
+                            alignItems: 'center',
+                            zIndex: 20,
+                            pointerEvents: 'box-none',
+                        },
+                        expandButtonStyle,
+                    ]}>
+                    <ExpandButton isExpanded={isExpanded} onPress={toggleExpanded} />
+                </Animated.View>
 
-            {/* Dock Component */}
-            <Dock
-                dockLocationStyle={dockLocationStyle as any}
-                width={window.innerWidth}
-                height={window.innerHeight}
-                setIndex={setIndex}
-                widgets={widgets}
-            />
+                {/* Settings Toggle — language & dark mode */}
+                <Pressable className="absolute bottom-5 left-5 z-50">
+                    <SettingsToggle />
+                </Pressable>
 
-            {/* Settings Toggle — language & dark mode */}
-            <Pressable className="absolute bottom-5 left-5 z-50">
-                <SettingsToggle />
-            </Pressable>
-
-            {/* Reachability Toggle Button */}
-            <Pressable
-                onPress={toggleReachability}
-                className="absolute bottom-5 right-5 w-14 h-14 rounded-full bg-sky-300/90 dark:bg-blue-900/90 justify-center items-center shadow-md z-50">
-                <Text className="text-white font-bold text-2xl">
-                    {isReachabilityActive ? '^' : 'v'}
-                </Text>
-            </Pressable>
-        </View>
+                {/* Reachability Toggle Button */}
+                <Pressable
+                    onPress={toggleReachability}
+                    className="absolute bottom-5 right-5 w-14 h-14 rounded-full bg-sky-300/90 dark:bg-blue-900/90 justify-center items-center shadow-md z-50">
+                    <Text className="text-white font-bold text-2xl">
+                        {isReachabilityActive ? '^' : 'v'}
+                    </Text>
+                </Pressable>
+            </View>
+        </ExpandedContext.Provider>
     );
 }
 

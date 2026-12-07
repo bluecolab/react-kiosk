@@ -1,4 +1,4 @@
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, Text } from 'react-native';
 
 interface ExpandButtonProps {
     isExpanded: boolean;
@@ -7,14 +7,15 @@ interface ExpandButtonProps {
 
 export default function ExpandButton({ isExpanded, onPress }: ExpandButtonProps) {
     return (
-        <View
-            className="h-0 justify-center items-center w-full mb-2 border-t-0 border-t-black"
-            style={{ bottom: 15 }}>
-            <Pressable onPress={onPress}>
-                <Text className="text-black dark:text-white text-center text-body">
-                    {isExpanded ? '△ Shrink △' : '▽ Expand ▽'}
-                </Text>
-            </Pressable>
-        </View>
+        <Pressable
+            onPress={onPress}
+            accessibilityRole="button"
+            accessibilityLabel={isExpanded ? 'Shrink screen' : 'Expand screen'}
+            hitSlop={12}
+            className="px-6 py-1 rounded-full">
+            <Text className="text-black dark:text-white text-center text-body">
+                {isExpanded ? '△ Shrink △' : '▽ Expand ▽'}
+            </Text>
+        </Pressable>
     );
 }

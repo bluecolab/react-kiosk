@@ -5,19 +5,38 @@ import {
     StyleSheet,
     Pressable,
     Modal,
-    Dimensions,
-    FlatList,
+    useWindowDimensions,
     Image as RNImage,
 } from 'react-native';
 import { Image as ExpoImage } from 'expo-image';
 import { images } from '@/hooks/useGalleryImages';
+import { useConfigs } from '@/hooks/useConfigs';
+import { useIsExpanded } from '@/hooks/useIsExpanded';
+
+// Grid layout: 4 photos per row. Shrunk shows 2 rows, expanded (full screen) shows 3.
+const NUM_COLUMNS = 4;
+const ROWS_SHRUNK = 2;
+const ROWS_EXPANDED = 3;
+
+// Space inside the content card used by things other than the photos:
+// the card padding, the "Photo Gallery" title, the page buttons and the Expand bar.
+const RESERVED_HEIGHT = 230;
+const RESERVED_WIDTH = 60;
 
 export default function PhotoGallery() {
     const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
-    const [currentPage, setCurrentPage] = useState(0);
-    const { width: W, height: H } = Dimensions.get('window');
-    const pageSize = 6;
+    // Index of the first photo on screen. Kept as a photo index (not a page number) so that
+    // expanding or shrinking stays on the page with the same photos.
+    const [firstIndex, setFirstIndex] = useState(0);
+    const { width: W, height: H } = useWindowDimensions();
+    const { SHRUNKEN, EXPANDED } = useConfigs();
+    const isExpanded = useIsExpanded();
+    const view = isExpanded ? EXPANDED : SHRUNKEN;
+    const numColumns = NUM_COLUMNS;
+    const numRows = isExpanded ? ROWS_EXPANDED : ROWS_SHRUNK;
+    const pageSize = numColumns * numRows;
     const pageCount = Math.ceil(images.length / pageSize);
+    const currentPage = Math.min(Math.floor(firstIndex / pageSize), pageCount - 1);
     const pageImages = images.slice(currentPage * pageSize, (currentPage + 1) * pageSize);
 
     const open = useCallback((i: number) => setSelectedIndex(i), []);
@@ -29,55 +48,22 @@ export default function PhotoGallery() {
         setSelectedIndex((cur) => (cur !== null ? (cur + 1) % images.length : cur));
     }, []);
 
-    // Grid sizing and spacing (responsive)
-    const numColumns = 3;
-    const containerPadding = 20; // same as contentContainerStyle
     const itemMargin = 8; // applied around each item
+    const PHOTO_RATIO = 0.7; // height = width * 0.7
+    // Size photos to fit the content card, so the bottom row and page buttons are never
+    // hidden behind the Expand bar or the dock
+    const gridWidth = W * view.VIEW_AREA_WIDTH - RESERVED_WIDTH;
+    const gridHeight = H * view.VIEW_AREA_HEIGHT - RESERVED_HEIGHT;
     const ITEM_WIDTH = useMemo(() => {
-        const totalMargins = itemMargin * 2 * numColumns;
-        const available = W - containerPadding * 2 - totalMargins;
-        return Math.floor(available / numColumns);
-    }, [W]);
-    const ITEM_HEIGHT = Math.round(ITEM_WIDTH * 0.7);
+        const fromWidth = gridWidth / numColumns - itemMargin * 2;
+        const fromHeight = (gridHeight / numRows - itemMargin * 2) / PHOTO_RATIO;
+        return Math.max(80, Math.floor(Math.min(fromWidth, fromHeight)));
+    }, [gridWidth, gridHeight, numColumns, numRows]);
+    const ITEM_HEIGHT = Math.round(ITEM_WIDTH * PHOTO_RATIO);
 
-    const keyExtractor = useCallback(
-        (item: any, i: number) =>
-            item?.source?.uri ? String(item.source.uri) : `gallery-img-${i}`,
-        []
-    );
-
-    const renderItem = useCallback(
-        ({ item, index }: { item: any; index: number }) => {
-            return (
-                <Pressable
-                    onPress={() => open(currentPage * pageSize + index)}
-                    style={{ margin: itemMargin }}>
-                    <ExpoImage
-                        source={item.source}
-                        style={{
-                            width: ITEM_WIDTH,
-                            height: ITEM_HEIGHT,
-                            borderRadius: 12,
-                            borderWidth: 1,
-                            borderColor: '#ccc',
-                        }}
-                        contentFit="cover"
-                        transition={200}
-                        priority="normal"
-                    />
-                </Pressable>
-            );
-        },
-        [ITEM_WIDTH, ITEM_HEIGHT, currentPage, open, pageSize]
-    );
-
-    const getItemLayout = useCallback(
-        (_: any, index: number) => {
-            const row = Math.floor(index / numColumns);
-            const length = ITEM_HEIGHT + itemMargin * 2;
-            return { length, offset: length * row, index };
-        },
-        [ITEM_HEIGHT, itemMargin]
+    const goToPage = useCallback(
+        (page: number) => setFirstIndex(Math.min(Math.max(page, 0), pageCount - 1) * pageSize),
+        [pageCount, pageSize]
     );
 
     // Prefetch a small batch of image URIs into OS cache to smooth scrolling
@@ -98,36 +84,54 @@ export default function PhotoGallery() {
     }, []);
 
     return (
-        <View className="flex-1">
-            <FlatList
-                data={pageImages}
-                keyExtractor={keyExtractor}
-                numColumns={numColumns}
-                contentContainerStyle={{ padding: containerPadding, alignItems: 'center' }}
-                renderItem={renderItem}
-                initialNumToRender={pageSize}
-                maxToRenderPerBatch={pageSize}
-                windowSize={5}
-                removeClippedSubviews
-                getItemLayout={getItemLayout}
-                showsVerticalScrollIndicator={false}
-            />
+        <View className="w-full">
+            {/* Photo grid: sized to fit, so nothing is hidden */}
+            <View
+                className="flex-row flex-wrap self-center"
+                style={{
+                    width: (ITEM_WIDTH + itemMargin * 2) * numColumns,
+                }}>
+                {pageImages.map((item, index) => (
+                    <Pressable
+                        key={`gallery-img-${currentPage * pageSize + index}`}
+                        onPress={() => open(currentPage * pageSize + index)}
+                        accessibilityLabel={item.alt}
+                        style={{ margin: itemMargin }}>
+                        <ExpoImage
+                            source={item.source}
+                            style={{
+                                width: ITEM_WIDTH,
+                                height: ITEM_HEIGHT,
+                                borderRadius: 12,
+                                borderWidth: 1,
+                                borderColor: '#ccc',
+                            }}
+                            contentFit="cover"
+                            transition={200}
+                            priority="normal"
+                        />
+                    </Pressable>
+                ))}
+            </View>
 
-            <View className="flex-row items-center justify-center gap-6 pb-4">
+            {/* Page buttons: large touch targets, same blue as the dock icons */}
+            <View className="flex-row items-center justify-center gap-8 pt-2 pb-2">
                 <Pressable
-                    onPress={() => setCurrentPage((page) => page - 1)}
+                    onPress={() => goToPage(currentPage - 1)}
                     disabled={currentPage === 0}
-                    className="rounded-md bg-gray-200 px-4 py-2"
-                    style={{ opacity: currentPage === 0 ? 0.45 : 1 }}>
-                    <Text>Previous</Text>
+                    accessibilityLabel="Previous page"
+                    className="rounded-full bg-[#3fb3e2] dark:bg-[#1e3a8a] px-8 py-3"
+                    style={{ opacity: currentPage === 0 ? 0.35 : 1 }}>
+                    <Text className="text-white text-button font-bold">‹ Previous</Text>
                 </Pressable>
-                <Text>{`Page ${currentPage + 1} of ${pageCount}`}</Text>
+                <Text className="text-black dark:text-white text-body">{`Page ${currentPage + 1} of ${pageCount}`}</Text>
                 <Pressable
-                    onPress={() => setCurrentPage((page) => page + 1)}
+                    onPress={() => goToPage(currentPage + 1)}
                     disabled={currentPage >= pageCount - 1}
-                    className="rounded-md bg-gray-200 px-4 py-2"
-                    style={{ opacity: currentPage >= pageCount - 1 ? 0.45 : 1 }}>
-                    <Text>Next</Text>
+                    accessibilityLabel="Next page"
+                    className="rounded-full bg-[#3fb3e2] dark:bg-[#1e3a8a] px-8 py-3"
+                    style={{ opacity: currentPage >= pageCount - 1 ? 0.35 : 1 }}>
+                    <Text className="text-white text-button font-bold">Next ›</Text>
                 </Pressable>
             </View>
 
