@@ -3,6 +3,9 @@ import { useTranslation } from 'react-i18next';
 import { View, Text, Pressable, Modal, Platform } from 'react-native';
 import { WebView } from 'react-native-webview';
 import { DynamicImage } from '../DynamicImage';
+import TakeItWithYou from '../TakeItWithYou';
+import qrLinks from '@/hooks/constants/qrLinks.json';
+import type { QrName } from '@/hooks/qrCodes';
 
 export default function Games() {
     const { t } = useTranslation();
@@ -13,21 +16,24 @@ export default function Games() {
             descriptionKey: 'games.jeopardyDesc',
             creator: 'Keathson Lam',
             img: require('@/assets/images/general/jeopardy.jpg'),
-            url: 'https://bluecolab.github.io/BlueCoLab-Jeopardy/',
+            qr: 'jeopardy' as QrName,
+            url: qrLinks.jeopardy,
         },
         {
             name: 'Cronin Cruise',
             descriptionKey: 'games.ccDesc',
             creator: 'Daniel White & Jack Sullivan',
             img: require('@/assets/images/general/cronincruise.jpg'),
-            url: 'https://bluecolab.github.io/Games/Dinosaur%20Game%20Build/',
+            qr: 'croninCruise' as QrName,
+            url: qrLinks.croninCruise,
         },
         {
             name: 'Splashy Fish',
             descriptionKey: 'games.sfDesc',
             creator: 'Daniel White & Jack Sullivan',
             img: require('@/assets/images/general/splashyfish.jpg'),
-            url: 'https://bluecolab.github.io/Games/Flappy%20Game%20Build/',
+            qr: 'splashyFish' as QrName,
+            url: qrLinks.splashyFish,
         },
     ];
 
@@ -64,6 +70,9 @@ export default function Games() {
                     <Text className="text-body text-center dark:text-white">
                         {t('games.created')}: {currentGame.creator}
                     </Text>
+                    <View className="mt-4 mb-16">
+                        <TakeItWithYou name={currentGame.qr} size={150} />
+                    </View>
                     <Pressable
                         className="bg-blue-900 px-4 py-2 rounded-lg mt-2 w-1/2 items-center absolute bottom-0"
                         onPress={() => setModalVisible(true)}>
