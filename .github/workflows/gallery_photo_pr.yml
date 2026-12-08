@@ -1,0 +1,194 @@
+name: Create Gallery Photo PR
+run-name: 'Gallery photo PR for issue #${{ github.event.issue.number }}'
+
+# Runs when a team member adds the "gallery-photo" label to a Gallery Photo issue.
+# Adding the label is the first approval: only people with triage access or higher can
+# add labels, so issues opened by anyone else can't change the repo on their own.
+# The second approval is reviewing and merging the pull request this opens.
+# To redo a request after editing the issue, remove the label and add it again.
+on:
+    issues:
+        types: [labeled]
+
+permissions:
+    contents: write
+    pull-requests: write
+    issues: write
+
+concurrency:
+    group: gallery-photo-${{ github.event.issue.number }}
+    cancel-in-progress: false
+
+jobs:
+    create-gallery-pr:
+        if: github.event.label.name == 'gallery-photo' && github.event.issue.state == 'open'
+        runs-on: ubuntu-latest
+        env:
+            # Issue text goes in through environment variables, never straight into a
+            # script, so nothing typed in the issue can run as a command.
+            ISSUE_NUMBER: ${{ github.event.issue.number }}
+            BRANCH: gallery/issue-${{ github.event.issue.number }}
+            BASE_BRANCH: ${{ github.event.repository.default_branch }}
+            REPOSITORY: ${{ github.repository }}
+            GH_TOKEN: ${{ github.token }}
+
+        steps:
+            - name: Checkout default branch
+              uses: actions/checkout@v6.0.2
+
+            - name: Setup Node
+              uses: actions/setup-node@v6.3.0
+              with:
+                  node-version: 24.x
+                  cache: npm
+
+            - name: Update the gallery from the issue
+              env:
+                  ISSUE_BODY: ${{ github.event.issue.body }}
+              run: |
+                  if ! node scripts/create-gallery-photo.mjs --summary-file "$RUNNER_TEMP/summary.json" \
+                      > "$RUNNER_TEMP/gallery-output.txt" 2> "$RUNNER_TEMP/gallery-error.txt"; then
+                      cat "$RUNNER_TEMP/gallery-error.txt" >&2
+                      exit 1
+                  fi
+                  cat "$RUNNER_TEMP/gallery-output.txt"
+
+            # Pull requests opened by this workflow don't start the usual PR Build Check,
+            # so the checks that matter for this file run here instead.
+            - name: Install dependencies
+              run: npm ci
+
+            - name: Check the gallery file still builds
+              run: |
+                  if ! { npx prettier -c src/hooks/useGalleryImages.ts && npx tsc --noEmit; } \
+                      > "$RUNNER_TEMP/check-output.txt" 2>&1; then
+                      cat "$RUNNER_TEMP/check-output.txt"
+                      {
+                          echo "The updated gallery file didn't pass the format or type check:"
+                          tail -n 20 "$RUNNER_TEMP/check-output.txt"
+                      } > "$RUNNER_TEMP/gallery-error.txt"
+                      exit 1
+                  fi
+
+            - name: Spell check the description
+              # Names often aren't in the dictionary. This doesn't block the PR; the
+              # reviewer decides whether to add the word to .cspell.json.
+              run: |
+                  npx cspell --no-progress --no-summary src/hooks/useGalleryImages.ts \
+                      > "$RUNNER_TEMP/spelling.txt" 2>&1 || true
+                  cat "$RUNNER_TEMP/spelling.txt"
+
+            - name: Commit to the gallery branch
+              run: |
+                  git config user.name "github-actions[bot]"
+                  git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+                  git switch -C "$BRANCH"
+                  git add src/hooks/useGalleryImages.ts assets/images/gallery/
+                  if git diff --cached --quiet; then
+                      echo "The script didn't change any files." | tee "$RUNNER_TEMP/gallery-error.txt"
+                      exit 1
+                  fi
+                  git commit -m "Update gallery from issue #${ISSUE_NUMBER}"
+                  # The branch belongs to this workflow, so it's rebuilt from scratch each run.
+                  git push --force origin "$BRANCH"
+
+            - name: Open or update the pull request
+              id: pr
+              env:
+                  LABELED_BY: ${{ github.event.sender.login }}
+              run: |
+                  summary="$RUNNER_TEMP/summary.json"
+                  mode=$(jq -r '.mode' "$summary")
+                  file_name=$(jq -r '.fileName // empty' "$summary")
+                  if [ "$mode" = "new" ]; then
+                      title="Add gallery photo from issue #${ISSUE_NUMBER}"
+                      preview=$(jq -r '.imageUrl' "$summary")
+                      what="Adds a new photo to the kiosk gallery"
+                  else
+                      title="Update gallery photo description from issue #${ISSUE_NUMBER}"
+                      preview="https://github.com/${REPOSITORY}/raw/${BASE_BRANCH}/assets/images/gallery/$(jq -r '.fileName | @uri' "$summary")"
+                      what="Updates the description of \`${file_name}\` in the kiosk gallery"
+                  fi
+
+                  {
+                      echo "${what}, from issue #${ISSUE_NUMBER}."
+                      echo
+                      echo "Closes #${ISSUE_NUMBER}"
+                      echo
+                      echo "### Photo"
+                      echo
+                      echo "<img src=\"${preview}\" width=\"480\" alt=\"Photo submitted in issue #${ISSUE_NUMBER}\" />"
+                      echo
+                      echo "### Change to \`src/hooks/useGalleryImages.ts\`"
+                      echo
+                      echo '```ts'
+                      jq -r '.entry' "$summary"
+                      echo '```'
+                      echo
+                      if [ -s "$RUNNER_TEMP/spelling.txt" ]; then
+                          echo "### Spell check"
+                          echo
+                          echo "These words aren't in the dictionary. Fix them in the issue, or add real names to \`.cspell.json\` in this PR, or the spell check on \`main\` will fail:"
+                          echo
+                          echo '```'
+                          cat "$RUNNER_TEMP/spelling.txt"
+                          echo '```'
+                          echo
+                      fi
+                      echo "### Before merging"
+                      echo
+                      echo "- [ ] The photo is appropriate for a public kiosk"
+                      echo "- [ ] Everyone recognizable in it is OK with it being shown"
+                      echo "- [ ] The description matches the photo: who is in it and what is happening"
+                      echo "- [ ] The description has no typos and isn't a file name"
+                      echo "- [ ] The photo looks right in the gallery (check **Files changed**)"
+                      echo
+                      echo "To change something, edit the issue, then remove and re-add the \`gallery-photo\` label. This PR will update."
+                  } > "$RUNNER_TEMP/pr-body.md"
+
+                  existing=$(gh pr list --head "$BRANCH" --state open --json url --jq '.[0].url // empty')
+                  if [ -n "$existing" ]; then
+                      gh pr edit "$existing" --title "$title" --body-file "$RUNNER_TEMP/pr-body.md"
+                      url="$existing"
+                      echo "action=updated" >> "$GITHUB_OUTPUT"
+                  else
+                      url=$(gh pr create \
+                          --base "$BASE_BRANCH" \
+                          --head "$BRANCH" \
+                          --title "$title" \
+                          --body-file "$RUNNER_TEMP/pr-body.md")
+                      echo "action=created" >> "$GITHUB_OUTPUT"
+                  fi
+                  echo "url=$url" >> "$GITHUB_OUTPUT"
+
+                  # Ask whoever approved the issue to review the PR, so it isn't forgotten.
+                  gh pr edit "$url" --add-reviewer "$LABELED_BY" \
+                      || echo "Couldn't request a review from ${LABELED_BY}; request one by hand."
+
+            - name: Comment on the issue
+              env:
+                  PR_URL: ${{ steps.pr.outputs.url }}
+                  PR_ACTION: ${{ steps.pr.outputs.action }}
+              run: |
+                  gh issue comment "$ISSUE_NUMBER" --body \
+                      "Thanks! A pull request was ${PR_ACTION} for this photo: ${PR_URL}. It shows up on the kiosk once a team member reviews and merges it."
+
+            - name: Comment on the issue if something went wrong
+              if: failure()
+              env:
+                  RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+              run: |
+                  {
+                      echo "This gallery request couldn't be added yet."
+                      echo
+                      if [ -s "$RUNNER_TEMP/gallery-error.txt" ]; then
+                          echo '```'
+                          cat "$RUNNER_TEMP/gallery-error.txt"
+                          echo '```'
+                          echo
+                      fi
+                      echo "Please edit the issue to fix this. A team member will then remove and re-add the \`gallery-photo\` label to try again."
+                      echo
+                      echo "Details: ${RUN_URL}"
+                  } > "$RUNNER_TEMP/failure-comment.md"
+                  gh issue comment "$ISSUE_NUMBER" --body-file "$RUNNER_TEMP/failure-comment.md"
