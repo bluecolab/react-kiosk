@@ -6,7 +6,7 @@ import { useWidgets } from '@/hooks/useWidgets';
 import ScreenWrapperContent from './ScreenWrapperContent';
 import ExpandButton from './ExpandButton';
 import { useConfigs } from '@/hooks/useConfigs';
-import { ExpandedContext } from '@/hooks/useIsExpanded';
+import { ContentHeightContext, ExpandedContext, getShrunkenHeight } from '@/hooks/useIsExpanded';
 import Dock from './dock/Dock';
 import SettingsToggle from '../SettingsToggle';
 
@@ -36,6 +36,16 @@ export default function ScreensWrapper() {
         }),
         []
     );
+
+    // Card height with the dock showing, kept clear of the dock in shorter windows
+    const shrunkenHeight = () =>
+        getShrunkenHeight(
+            window.innerWidth,
+            window.innerHeight,
+            widgets.length,
+            SHRUNKEN.VIEW_AREA_HEIGHT,
+            SHRUNKEN.VIEW_AREA_MARGIN_TOP
+        );
 
     // Start location when height and width are not yet loaded
     const dockLocation = useSharedValue(0);
@@ -89,18 +99,12 @@ export default function ScreensWrapper() {
         if (window.innerHeight && window.innerWidth) {
             // Animate it in when height is available
             dockLocation.value = withTiming(0, defaultAnimationConfig);
-            viewAreaHeight.value = withTiming(
-                window.innerHeight * SHRUNKEN.VIEW_AREA_HEIGHT,
-                defaultAnimationConfig
-            );
+            viewAreaHeight.value = withTiming(shrunkenHeight(), defaultAnimationConfig);
             viewAreaWidth.value = withTiming(
                 window.innerWidth * SHRUNKEN.VIEW_AREA_WIDTH,
                 defaultAnimationConfig
             );
-            viewAreaHeight.value = withTiming(
-                window.innerHeight * SHRUNKEN.VIEW_AREA_HEIGHT,
-                defaultAnimationConfig
-            );
+            viewAreaHeight.value = withTiming(shrunkenHeight(), defaultAnimationConfig);
             viewAreaBorderRadius.value = withTiming(
                 SHRUNKEN.VIEW_AREA_BORDER_RADIUS,
                 defaultAnimationConfig
@@ -130,10 +134,7 @@ export default function ScreensWrapper() {
     const toggleExpanded = () => {
         if (isExpanded) {
             dockLocation.value = withTiming(0, defaultAnimationConfig);
-            viewAreaHeight.value = withTiming(
-                window.innerHeight * SHRUNKEN.VIEW_AREA_HEIGHT,
-                defaultAnimationConfig
-            );
+            viewAreaHeight.value = withTiming(shrunkenHeight(), defaultAnimationConfig);
             viewAreaColor.value = withTiming(shrunkenColor, defaultAnimationConfig);
             viewAreaWidth.value = withTiming(
                 window.innerWidth * SHRUNKEN.VIEW_AREA_WIDTH,
@@ -207,68 +208,73 @@ export default function ScreensWrapper() {
 
     return (
         <ExpandedContext.Provider value={isExpanded}>
-            <View className="flex-1 relative">
-                <Animated.View
-                    style={[
-                        {
-                            position: 'absolute',
-                            top: 0,
-                            left: 0,
-                            right: 0,
-                            bottom: 0,
-                            alignItems: 'center',
-                            width: '100%',
-                            zIndex: 10,
-                            pointerEvents: 'box-none',
-                        },
-                        reachabilityStyle,
-                    ]}>
-                    <ScreenWrapperContent
-                        title={widgets[index].title}
-                        screen={widgets[index].screen}
-                        contentAreaHeightStyle={contentAreaHeightStyle as any}
+            <ContentHeightContext.Provider
+                value={
+                    isExpanded ? window.innerHeight * EXPANDED.VIEW_AREA_HEIGHT : shrunkenHeight()
+                }>
+                <View className="flex-1 relative">
+                    <Animated.View
+                        style={[
+                            {
+                                position: 'absolute',
+                                top: 0,
+                                left: 0,
+                                right: 0,
+                                bottom: 0,
+                                alignItems: 'center',
+                                width: '100%',
+                                zIndex: 10,
+                                pointerEvents: 'box-none',
+                            },
+                            reachabilityStyle,
+                        ]}>
+                        <ScreenWrapperContent
+                            title={widgets[index].title}
+                            screen={widgets[index].screen}
+                            contentAreaHeightStyle={contentAreaHeightStyle as any}
+                        />
+                    </Animated.View>
+
+                    {/* Dock Component */}
+                    <Dock
+                        dockLocationStyle={dockLocationStyle as any}
+                        width={window.innerWidth}
+                        height={window.innerHeight}
+                        setIndex={setIndex}
+                        widgets={widgets}
                     />
-                </Animated.View>
 
-                {/* Dock Component */}
-                <Dock
-                    dockLocationStyle={dockLocationStyle as any}
-                    width={window.innerWidth}
-                    height={window.innerHeight}
-                    setIndex={setIndex}
-                    widgets={widgets}
-                />
+                    {/* Expand / Shrink button. Drawn after the dock so the dock can't cover it. */}
+                    <Animated.View
+                        style={[
+                            {
+                                position: 'absolute',
+                                left: 0,
+                                right: 0,
+                                alignItems: 'center',
+                                zIndex: 20,
+                                pointerEvents: 'box-none',
+                            },
+                            expandButtonStyle,
+                        ]}>
+                        <ExpandButton isExpanded={isExpanded} onPress={toggleExpanded} />
+                    </Animated.View>
 
-                {/* Expand / Shrink button. Drawn after the dock so the dock can't cover it. */}
-                <Animated.View
-                    style={[
-                        {
-                            position: 'absolute',
-                            left: 0,
-                            right: 0,
-                            alignItems: 'center',
-                            zIndex: 20,
-                            pointerEvents: 'box-none',
-                        },
-                        expandButtonStyle,
-                    ]}>
-                    <ExpandButton isExpanded={isExpanded} onPress={toggleExpanded} />
-                </Animated.View>
+                    {/* Settings Toggle — language & dark mode */}
+                    <Pressable className="absolute bottom-5 left-5 z-50">
+                        <SettingsToggle />
+                    </Pressable>
 
-                {/* Settings Toggle — language & dark mode */}
-                <Pressable className="absolute bottom-5 left-5 z-50">
-                    <SettingsToggle />
-                </Pressable>
-
-                {/* Reachability Toggle Button */}
-                <Pressable
-                    onPress={toggleReachability}
-                    className="absolute bottom-5 right-5 w-14 h-14 rounded-full bg-sky-300/90 dark:bg-blue-900/90 justify-center items-center shadow-md z-50">
-                    <Text className="text-white font-bold text-2xl">
-                        {isReachabilityActive ? '^' : 'v'}
-                    </Text>
-                </Pressable>
-            </View>
+                    {/* Reachability Toggle Button */}
+                    <Pressable
+                        onPress={toggleReachability}
+                        className="absolute bottom-5 right-5 w-14 h-14 rounded-full bg-sky-300/90 dark:bg-blue-900/90 justify-center items-center shadow-md z-50">
+                        <Text className="text-white font-bold text-2xl">
+                            {isReachabilityActive ? '^' : 'v'}
+                        </Text>
+                    </Pressable>
+                </View>
+            </ContentHeightContext.Provider>
         </ExpandedContext.Provider>
     );
 }

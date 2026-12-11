@@ -1,0 +1,67 @@
+name: Copy Choate Pond live data
+run-name: Copy Choate Pond live data
+
+# The Choate Pond screen shows live readings from the Blue CoLab API. Browsers won't let the
+# kiosk website read that API directly (the Pace server only answers its own websites), so
+# this workflow copies the last 7 days of readings to the "pond-data" branch every 15 minutes.
+# The kiosk reads them from raw.githubusercontent.com, which any website is allowed to read.
+#
+# The branch only ever holds the latest copy (one commit, force-pushed), so it doesn't fill
+# up the repo. To refresh it by hand: Actions → Copy Choate Pond live data → Run workflow.
+on:
+    schedule:
+        - cron: '7,22,37,52 * * * *' # every 15 minutes (the sensors report every 15 minutes)
+    workflow_dispatch:
+
+permissions:
+    contents: write
+
+concurrency:
+    group: pond-live-data
+    cancel-in-progress: false
+
+jobs:
+    copy-pond-data:
+        runs-on: ubuntu-latest
+        timeout-minutes: 5
+        steps:
+            - name: Download the last 7 days from the Blue CoLab API
+              run: |
+                  mkdir -p "$RUNNER_TEMP/pond"
+                  cd "$RUNNER_TEMP/pond"
+                  # Alan = water sensors in the pond (required)
+                  curl --fail --silent --show-error --max-time 60 --retry 2 \
+                      "https://colabprod01.pace.edu/api/mneme/sensordata/Alan/delta?days=7" -o Alan.json
+                  # Odin = weather station on the shore (the pond still works without it)
+                  curl --fail --silent --show-error --max-time 60 --retry 2 \
+                      "https://colabprod01.pace.edu/api/mneme/sensordata/Odin/delta?days=7" -o Odin.json \
+                      || echo '[]' > Odin.json
+                  # Stop here if Alan's file isn't a list of readings, so a bad download
+                  # never replaces a good copy
+                  python3 - <<'PY'
+                  import json
+                  alan = json.load(open('Alan.json'))
+                  assert type(alan) is list and alan, 'No Alan readings in the download'
+                  json.load(open('Odin.json'))
+                  print(f'{len(alan)} Alan readings, latest {alan[-1].get("time")}')
+                  PY
+
+            - name: Check out the repo
+              uses: actions/checkout@v6.0.2
+              with:
+                  fetch-depth: 1
+
+            - name: Save the copy to the pond-data branch
+              run: |
+                  git switch --orphan pond-data
+                  cp "$RUNNER_TEMP/pond/Alan.json" "$RUNNER_TEMP/pond/Odin.json" .
+                  printf '%s\n' \
+                      '# Choate Pond live data' \
+                      '' \
+                      'Copied automatically every 15 minutes by .github/workflows/pond_live_data.yml on main.' \
+                      'Read by the Choate Pond screen. Do not edit by hand.' > README.md
+                  git add Alan.json Odin.json README.md
+                  git -c user.name="github-actions[bot]" \
+                      -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+                      commit --quiet -m "Choate Pond data $(date -u +%Y-%m-%dT%H:%MZ)"
+                  git push --force --quiet origin pond-data
