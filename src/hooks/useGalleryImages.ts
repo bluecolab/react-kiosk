@@ -35,7 +35,7 @@ export const images: GalleryImage[] = [
     },
     {
         source: require('@/assets/images/gallery/waterwalk-2026-4.jpg'),
-        alt: '',
+        alt: 'BlueColab and Gang Taking Water Walk',
     },
     {
         source: require('@/assets/images/gallery/waterwalk-2026-5.jpg'),
