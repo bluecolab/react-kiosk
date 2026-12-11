@@ -11,7 +11,7 @@ import {
 import { Image as ExpoImage } from 'expo-image';
 import { images } from '@/hooks/useGalleryImages';
 import { useConfigs } from '@/hooks/useConfigs';
-import { useIsExpanded } from '@/hooks/useIsExpanded';
+import { useContentHeight, useIsExpanded } from '@/hooks/useIsExpanded';
 
 // Grid layout: 4 photos per row. Shrunk shows 2 rows, expanded (full screen) shows 3.
 const NUM_COLUMNS = 4;
@@ -36,6 +36,7 @@ export default function PhotoGallery() {
     const { width: W, height: H } = useWindowDimensions();
     const { SHRUNKEN, EXPANDED } = useConfigs();
     const isExpanded = useIsExpanded();
+    const cardHeight = useContentHeight();
     const view = isExpanded ? EXPANDED : SHRUNKEN;
     const numColumns = NUM_COLUMNS;
     const numRows = isExpanded ? ROWS_EXPANDED : ROWS_SHRUNK;
@@ -58,7 +59,7 @@ export default function PhotoGallery() {
     // Size photos to fit the content card, so the bottom row and page buttons are never
     // hidden behind the Expand bar or the dock
     const gridWidth = W * view.VIEW_AREA_WIDTH - RESERVED_WIDTH;
-    const gridHeight = H * view.VIEW_AREA_HEIGHT - RESERVED_HEIGHT;
+    const gridHeight = cardHeight - RESERVED_HEIGHT;
     const ITEM_WIDTH = useMemo(() => {
         const fromWidth = gridWidth / numColumns - itemMargin * 2;
         const fromHeight = (gridHeight / numRows - itemMargin * 2) / PHOTO_RATIO;

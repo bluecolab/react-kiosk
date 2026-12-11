@@ -1,6 +1,6 @@
 import { Widget } from '@/hooks/useWidgets';
-import { useEffect, useRef, useState } from 'react';
-import { Platform, Pressable, Text, TextProps } from 'react-native';
+import { useEffect } from 'react';
+import { Platform, Pressable, Text, View } from 'react-native';
 import { useColorScheme } from 'nativewind';
 import Animated, {
     useSharedValue,
@@ -9,51 +9,31 @@ import Animated, {
     withTiming,
 } from 'react-native-reanimated';
 
-type OnTextLayoutEvent = Parameters<NonNullable<TextProps['onTextLayout']>>[0];
-type OnLayoutEvent = Parameters<NonNullable<TextProps['onLayout']>>[0];
-
 interface DockItemProps {
     item: Widget;
     index: number;
     setIndex: (index: number) => void;
     itemSize: number;
     animationValue: number; // plain number
+    labelFontSize: number; // same for every label, worked out in Dock.tsx so the longest name fits
+    showLabel: boolean; // false when only the selected app's name is shown (names don't fit)
+    labelWidth: number; // the icon's whole slot, or 3 slots when it's the only name showing
 }
 
-export function DockItem({ item, index, setIndex, itemSize, animationValue }: DockItemProps) {
+export function DockItem({
+    item,
+    index,
+    setIndex,
+    itemSize,
+    animationValue,
+    labelFontSize,
+    showLabel,
+    labelWidth,
+}: DockItemProps) {
     const animatedSize = useSharedValue(animationValue);
     const { colorScheme } = useColorScheme();
     const iconSource = colorScheme === 'dark' && item.darkImage ? item.darkImage : item.image;
-    const [isSingleLineTitle, setIsSingleLineTitle] = useState(false);
-    const normalizedTitle = item.title.trim().replace(/\s+/g, ' ');
-    const displayTitle = isSingleLineTitle ? `${normalizedTitle}\n ` : normalizedTitle;
-    const hasMeasuredTitleRef = useRef(false);
-
-    const handleMeasureTitleLayout = (event: OnTextLayoutEvent) => {
-        if (hasMeasuredTitleRef.current) return;
-
-        hasMeasuredTitleRef.current = true;
-        const singleLine = event.nativeEvent.lines.length <= 1;
-        if (singleLine !== isSingleLineTitle) {
-            setIsSingleLineTitle(singleLine);
-        }
-    };
-
-    const handleTitleLayoutFallback = (event: OnLayoutEvent) => {
-        if (Platform.OS !== 'web') return;
-        if (hasMeasuredTitleRef.current) return;
-
-        const { height } = event.nativeEvent.layout;
-        // Web fallback: estimate 1-line vs 2-line using rendered height.
-        const isLikelySingleLine = height <= 22;
-        hasMeasuredTitleRef.current = true;
-        setIsSingleLineTitle(isLikelySingleLine);
-    };
-
-    useEffect(() => {
-        hasMeasuredTitleRef.current = false;
-        setIsSingleLineTitle(false);
-    }, [normalizedTitle]);
+    const title = item.title.trim().replace(/\s+/g, ' ');
 
     useEffect(() => {
         animatedSize.value = withSpring(animationValue, { damping: 30, stiffness: 180 });
@@ -145,26 +125,34 @@ export function DockItem({ item, index, setIndex, itemSize, animationValue }: Do
                         }}
                     />
                 </Animated.View>
-                <Text
-                    adjustsFontSizeToFit
-                    numberOfLines={2}
-                    onTextLayout={handleMeasureTitleLayout}
-                    onLayout={handleTitleLayoutFallback}
-                    minimumFontScale={0.3} // won't shrink below 50% of the original size
-                    ellipsizeMode="tail"
-                    className="text-white font-bold text-center z-1"
-                    style={{
-                        position: 'absolute',
-                        left: 0,
-                        right: 0,
-                        bottom: -40,
-                        paddingHorizontal: 6,
-                        textShadowColor: 'rgba(0,0,0,0.75)',
-                        textShadowOffset: { width: 0, height: 1 },
-                        textShadowRadius: 2,
-                    }}>
-                    {displayTitle}
-                </Text>
+                {/* One line, centered under the icon. The row is centered on the icon, so a
+                    label wider than the icon spreads evenly under its neighbors. */}
+                {showLabel && (
+                    <View
+                        style={{
+                            position: 'absolute',
+                            left: 0,
+                            right: 0,
+                            bottom: -labelFontSize * 1.6,
+                            alignItems: 'center',
+                            pointerEvents: 'none',
+                        }}>
+                        <Text
+                            numberOfLines={1}
+                            className="text-white font-bold text-center z-1"
+                            style={{
+                                width: labelWidth,
+                                maxWidth: labelWidth, // React Native Web caps one-line text at the icon's width otherwise
+                                fontSize: labelFontSize,
+                                lineHeight: labelFontSize * 1.3,
+                                textShadowColor: 'rgba(0,0,0,0.75)',
+                                textShadowOffset: { width: 0, height: 1 },
+                                textShadowRadius: 2,
+                            }}>
+                            {title}
+                        </Text>
+                    </View>
+                )}
             </Animated.View>
         </Pressable>
     );

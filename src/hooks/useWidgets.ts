@@ -12,6 +12,7 @@ import WaterReports from '@/components/screens/WaterReports';
 import Weather from '@/components/screens/Weather';
 import Welcome from '@/components/screens/Welcome';
 import Credits from '@/components/screens/Credits';
+import ChoatePond from '@/components/screens/ChoatePond';
 
 export interface Widget {
     title: string;
@@ -55,6 +56,12 @@ export const useWidgets = (): Widget[] => {
             image: require('@/assets/images/icons/PondWaterDataIcon.png'),
             darkImage: require('@/assets/images/icons/dark/PondWaterDataIcon.png'),
             screen: React.createElement(PondWaterData),
+        },
+        {
+            title: t('widgets.choatePond'),
+            image: require('@/assets/images/icons/ChoatePondIcon.png'),
+            darkImage: require('@/assets/images/icons/dark/ChoatePondIcon.png'),
+            screen: React.createElement(ChoatePond),
         },
         {
             title: t('widgets.welcome'),
