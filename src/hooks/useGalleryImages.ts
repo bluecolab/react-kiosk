@@ -20,6 +20,10 @@ export interface GalleryImage {
 // cspell:ignore Bluco
 
 export const images: GalleryImage[] = [
+    {
+        source: require('@/assets/images/gallery/gallery-issue-216.jpg'),
+        alt: 'Silas Walking',
+    },
     // Water Walk, November 21, 2026 (#195)
     {
         source: require('@/assets/images/gallery/waterwalk-2026-1.jpg'),
