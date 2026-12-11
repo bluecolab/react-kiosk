@@ -24,6 +24,7 @@ ICONS = [
     'SonificationIcon.png',
     'WeatherIcon.png',
     'PondWaterDataIcon.png',
+    'ChoatePondIcon.png',
     'Welcome Blue and White.png',
     'AboutIcon.png',
     'RTKIcon.png',

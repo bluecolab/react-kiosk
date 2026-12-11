@@ -63,6 +63,7 @@ const credits = [
         ],
     },
     { heading: 'Sonification', items: ['Blue CoLab Team', 'Lulu Moquete', 'Kenji Okura'] },
+    { heading: 'The Pond Wakes Up', items: ['Zoheb Khan'] },
     {
         heading: 'Kiosk Development Teams',
         items: [

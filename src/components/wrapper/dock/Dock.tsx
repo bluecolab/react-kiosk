@@ -13,6 +13,23 @@ import bundledNews from '@/assets/images/news/news.json';
 
 const GROWTH_RADIUS = 0.5; // how many neighbors are affected
 const LABEL_OVERHANG = 44; // space for labels that float below icon bounds
+// Space kept clear at each end of the dock for the round settings and menu buttons
+const SIDE_CLEARANCE = 100;
+const ITEM_MARGIN = 7; // gap on each side of an icon (DockItem's marginHorizontal)
+const SELECTED_GROWTH = 0.25; // the selected icon is 25% bigger (DockItem's sizeStyle)
+const MIN_LABEL_SIZE = 12; // smallest label text that's still easy to read on the kiosk
+
+/** Width of the widest dock label at 10px bold, measured with the browser's real font. */
+function widestTitleAt10px(titles: string[]) {
+    const estimate = Math.max(...titles.map((t) => t.trim().length)) * 6.2;
+    if (typeof document === 'undefined') return estimate;
+    const ctx = document.createElement('canvas').getContext('2d');
+    if (!ctx) return estimate;
+    // Same font React Native Web uses for <Text>
+    ctx.font =
+        'bold 10px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
+    return Math.max(...titles.map((t) => ctx.measureText(t.trim()).width));
+}
 
 export interface News {
     id: number;
@@ -136,8 +153,21 @@ interface DockProps {
 const Dock = ({ dockLocationStyle, width, height, setIndex, widgets }: DockProps) => {
     const news = useNews();
     const [selectedIndex, setSelectedIndex] = useState(5);
-    const itemSizeWidth = (width / widgets.length) * 0.8; // 80% of the space allocated
+    // Icon size that fits every icon (plus the bigger selected one) between the corner buttons
+    const available = width - SIDE_CLEARANCE * 2;
+    const itemSizeWidth =
+        (available - widgets.length * ITEM_MARGIN * 2) / (widgets.length + SELECTED_GROWTH);
     const itemSizeHeight = height * 0.14; // 14% of the height allocated
+    const itemSize = Math.min(itemSizeWidth, itemSizeHeight);
+    // Every label is one line, centered under its icon, in the same font size: the biggest size
+    // (up to 18px) at which the longest name in the current language fits the icon's slot.
+    const slotWidth = itemSize + ITEM_MARGIN * 2 - 8; // a little breathing room between names
+    const widest = widestTitleAt10px(widgets.map((w) => w.title));
+    const fittedSize = Math.min(18, (slotWidth / widest) * 10);
+    // If the names only fit in tiny letters (small screens, long translations), show just the
+    // selected app's name instead, in a readable size, with room to spread under its neighbors
+    const onlySelectedLabel = fittedSize < MIN_LABEL_SIZE;
+    const labelFontSize = onlySelectedLabel ? 16 : fittedSize;
     const [isModalVisible, setModalVisible] = useState(false);
     const [currentNewsItem, setCurrentNewsItem] = useState<News | null>(null);
 
@@ -185,7 +215,9 @@ const Dock = ({ dockLocationStyle, width, height, setIndex, widgets }: DockProps
                 contentContainerStyle={{
                     alignItems: 'flex-end', // anchor items to bottom of FlatList
                     height: '100%',
-                    paddingHorizontal: 20,
+                    flexGrow: 1,
+                    justifyContent: 'center', // keep the icons centered on the screen
+                    paddingHorizontal: SIDE_CLEARANCE,
                     overflow: 'visible',
                 }}
                 renderItem={({ item, index }) => {
@@ -200,9 +232,10 @@ const Dock = ({ dockLocationStyle, width, height, setIndex, widgets }: DockProps
                                 setSelectedIndex(i);
                                 setIndex(i);
                             }}
-                            itemSize={
-                                itemSizeHeight < itemSizeWidth ? itemSizeHeight : itemSizeWidth
-                            }
+                            itemSize={itemSize}
+                            labelFontSize={labelFontSize}
+                            labelWidth={onlySelectedLabel ? slotWidth * 3 : slotWidth}
+                            showLabel={!onlySelectedLabel || index === selectedIndex}
                             animationValue={animationValue}
                         />
                     );
