@@ -1,0 +1,51 @@
+name: Gallery Photo
+description: Add a photo to the kiosk's photo gallery, or describe a photo that's already there.
+title: "[Gallery photo]: "
+labels: ["to be reviewed"]
+
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use this form to **add a new photo** to the kiosk gallery, or to **write a description for a photo that's already in it**.
+
+        A team member will review your request before anything changes on the kiosk.
+
+        Anything you upload here can be seen by anyone who can view this issue, even before it's reviewed.
+
+  - type: upload
+    id: gallery-image
+    attributes:
+      label: Upload photo
+      description: For a new photo. One photo (PNG, JPG or WebP, up to 10 MB). Leave empty if you're describing a photo that's already in the gallery.
+    validations:
+      required: false
+      accept: ".png,.jpg,.jpeg,.webp"
+
+  - type: input
+    id: gallery-existing
+    attributes:
+      label: Photo already in the gallery
+      description: For an existing photo. Its file name from `assets/images/gallery/`. Leave empty if you uploaded a new photo above.
+      placeholder: PXL_20241004_184946664.RAW-01.COVER.jpg
+    validations:
+      required: false
+
+  - type: textarea
+    id: gallery-description
+    attributes:
+      label: Photo description
+      description: |
+        Screen readers read this aloud to people who can't see the photo. In one short sentence, say who is in it and what is happening.
+        Don't start with "Photo of", and don't use the file name.
+      placeholder: Ada monitoring water quality at Choate Pond
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: gallery-consent
+    attributes:
+      label: Permission
+      options:
+        - label: Everyone who can be recognized in this photo is OK with it being shown on the kiosk.
+          required: true

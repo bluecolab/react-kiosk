@@ -23,6 +23,11 @@ const ROWS_EXPANDED = 3;
 const RESERVED_HEIGHT = 230;
 const RESERVED_WIDTH = 60;
 
+// What a screen reader says for a photo: its description from useGalleryImages.ts,
+// or a numbered fallback when no description has been written yet.
+const describe = (i: number) =>
+    images[i].alt.trim() || `Gallery photo ${i + 1} of ${images.length}`;
+
 export default function PhotoGallery() {
     const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
     // Index of the first photo on screen. Kept as a photo index (not a page number) so that
@@ -96,10 +101,13 @@ export default function PhotoGallery() {
                     <Pressable
                         key={`gallery-img-${currentPage * pageSize + index}`}
                         onPress={() => open(currentPage * pageSize + index)}
-                        accessibilityLabel={item.alt}
+                        accessibilityRole="imagebutton"
+                        accessibilityLabel={describe(currentPage * pageSize + index)}
+                        accessibilityHint="Opens the photo full screen"
                         style={{ margin: itemMargin }}>
                         <ExpoImage
                             source={item.source}
+                            alt={describe(currentPage * pageSize + index)}
                             style={{
                                 width: ITEM_WIDTH,
                                 height: ITEM_HEIGHT,
@@ -160,7 +168,8 @@ export default function PhotoGallery() {
                             <Pressable onPress={close} accessibilityLabel="Close photo">
                                 <ExpoImage
                                     source={images[selectedIndex].source}
-                                    accessibilityLabel={images[selectedIndex].alt}
+                                    alt={describe(selectedIndex)}
+                                    accessibilityLabel={describe(selectedIndex)}
                                     style={{ borderRadius: 10, width: W * 0.8, height: H * 0.8 }}
                                     contentFit="contain"
                                     transition={200}
